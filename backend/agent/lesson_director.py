@@ -11,14 +11,13 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
-import os
 from typing import List
 
 from pydantic import BaseModel, ValidationError
 
-from agent.llm_client import build_llm, call_model, extract_json
+from agent.llm_client import call_model, extract_json
 from schemas.types import LessonPlan, StepPlan
-from schemas.tools import VISUAL_TOOLS, VALID_TOOL_NAMES, tool_catalog_prompt
+from schemas.tools import VALID_TOOL_NAMES, tool_catalog_prompt
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -343,8 +342,8 @@ def build_scene(
     error_note = ""
     if previous_error:
         # Truncate noisy stderr — only the last few lines tend to matter
-        snippet = previous_error.strip().split("\n")
-        snippet = "\n".join(snippet[-8:])[:600]
+        lines = previous_error.strip().split("\n")
+        snippet = "\n".join(lines[-8:])[:600]
         error_note = (
             "\n⚠️ Your previous attempt produced a render that FAILED with this error:\n"
             f"```\n{snippet}\n```\n"

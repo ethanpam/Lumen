@@ -143,8 +143,6 @@ class LinearFunctionScene(Scene):
         labels = ax.get_axis_labels(x_label="x", y_label="y")
         graph  = ax.plot(f, x_range=domain, color=BLUE, stroke_width=3)
 
-        slope_sign = "+" if slope >= 0 else "-"
-        abs_slope  = abs(slope)
         y_int_sign = "+" if y_int >= 0 else "-"
         title = MathTex(
             r"f(x) = " + _num(slope) + r"x\ " + y_int_sign + r"\ " + _num(abs(y_int)),

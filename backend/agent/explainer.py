@@ -5,14 +5,18 @@ Uses an LLM to produce pedagogically useful explanations as a list of
 {label, body} sections. Falls back to a minimal description if the LLM fails.
 """
 import json
+import logging
 import os
 import re
 
 from dotenv import load_dotenv
+from langchain_core.messages import HumanMessage, SystemMessage
 
 from agent.llm_client import build_fast_llm
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
+
+logger = logging.getLogger(__name__)
 
 _SYSTEM_PROMPT = """You are a math and computer science tutor.
 
@@ -89,7 +93,7 @@ def explain_problem(problem: str, topic_name: str, topic_description: str) -> li
             if coerced:
                 return coerced
     except Exception:
-        pass
+        logger.exception("explain_problem failed; using placeholder sections")
 
     return [
         {"label": "Formula", "body": f"See the animation for the {topic_name} formula and visual intuition."},

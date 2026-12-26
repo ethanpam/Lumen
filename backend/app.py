@@ -20,8 +20,7 @@ from agent.leetcode_parser import parse_problem as parse_leetcode_problem
 from agent.math_parser import parse_math
 from agent.planner import plan as plan_math
 from renderer.worker import (
-    get_job, submit_direct_lesson, submit_lesson, submit_render,
-    pin_video, unpin_video,
+    get_job, submit_direct_lesson, submit_lesson, pin_video, unpin_video,
 )
 from auth import current_user, is_enabled as auth_is_enabled
 from schemas.types import StepPlan

@@ -6,7 +6,6 @@ manifests so a typo doesn't surface as a 500 in production.
 import os
 import re
 
-import pytest
 import yaml
 
 

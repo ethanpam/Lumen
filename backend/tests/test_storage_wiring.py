@@ -5,7 +5,6 @@ The worker module must dispatch all final-lesson MP4 writes through
 The cache + pin index must be backend-agnostic (store lesson_id, not URL)
 and must still accept legacy URL-shaped entries.
 """
-import json
 import os
 import sys
 from types import SimpleNamespace

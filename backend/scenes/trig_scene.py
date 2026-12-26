@@ -1,9 +1,7 @@
 import json
-import math
 import os
 
 import numpy as np
-import sympy as sp
 from manim import *
 
 # ---------------------------------------------------------------------------

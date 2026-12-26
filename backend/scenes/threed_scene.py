@@ -263,7 +263,6 @@ class PartialDerivativeScene(ThreeDScene):
         fixed_value = float(p.get("fixed_value", 0.0))
         x_domain    = p.get("x_domain") or [-3, 3]
         y_domain    = p.get("y_domain") or [-3, 3]
-        cap         = p.get("caption", "")
 
         x_sym, y_sym = sp.symbols("x y")
         expr   = sp.sympify(expression)

@@ -1,8 +1,6 @@
 import json
-import math
 import os
 
-import numpy as np
 
 from manim import *
 

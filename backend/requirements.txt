@@ -10,6 +10,9 @@ gunicorn
 # late joiners.
 flask-sock
 google-genai
+# Used by /api/fetch-leetcode
+requests
+beautifulsoup4
 manim
 openai
 langchain

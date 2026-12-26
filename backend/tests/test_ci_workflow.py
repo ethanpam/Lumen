@@ -54,10 +54,18 @@ def test_backend_job_runs_unit_pytest_excluding_integration(workflow):
     assert '-m "not integration"' in cmds or "-m 'not integration'" in cmds
 
 
-def test_backend_job_installs_requirements(workflow):
+def test_backend_job_tests_inside_the_production_image(workflow):
     steps = workflow["jobs"]["backend"]["steps"]
-    cmds = " ".join(s.get("run", "") for s in steps)
-    assert "pip install -r backend/requirements.txt" in cmds
+    assert any((s.get("with") or {}).get("file") == "backend/Dockerfile" for s in steps)
+    pytest_cmd = next(s["run"] for s in steps if "pytest" in s.get("run", ""))
+    assert "docker run" in pytest_cmd
+
+
+def test_lint_and_types_run_on_both_sides(workflow):
+    lint = " ".join(s.get("run", "") for s in workflow["jobs"]["lint"]["steps"])
+    assert "ruff check" in lint and "mypy" in lint
+    front = " ".join(s.get("run", "") for s in workflow["jobs"]["frontend"]["steps"])
+    assert "npm run lint" in front
 
 
 def test_frontend_job_runs_tsc_and_build(workflow):

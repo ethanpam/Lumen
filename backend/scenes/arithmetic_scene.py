@@ -2,7 +2,6 @@ import json
 import math
 import os
 
-import numpy as np
 import sympy as sp
 from manim import *
 
@@ -393,7 +392,6 @@ class AreaModelScene(Scene):
             self.play(FadeIn(ans))
 
         elif mode == "algebraic":
-            x_sym = sp.Symbol("x")
             a_expr = sp.sympify(a_str)
             b_expr = sp.sympify(b_str)
             product = sp.expand(a_expr * b_expr)
@@ -435,7 +433,7 @@ class AreaModelScene(Scene):
                 cells.add(rect)
                 labels.add(lbl)
 
-            grid_group = VGroup(cells, labels).center()
+            VGroup(cells, labels).center()
 
             self.play(Create(cells), run_time=1.5)
             self.play(Write(labels))

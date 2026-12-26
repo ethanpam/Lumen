@@ -1,6 +1,5 @@
 import json
 
-import pytest
 
 def test_health(client):
     res = client.get("/health")

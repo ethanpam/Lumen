@@ -1,6 +1,5 @@
 """Regression tests for Item #29 — lesson playlists."""
 import os
-import re
 import shutil
 import subprocess
 

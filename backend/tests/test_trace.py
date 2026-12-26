@@ -1,14 +1,9 @@
 """Tests for the render trace module (agent/trace.py)."""
 import json
-import os
-import threading
-import time
 
-import pytest
 
 from agent.trace import (
     LLMCall,
-    StageTiming,
     new_trace,
     get_trace,
     load_trace,

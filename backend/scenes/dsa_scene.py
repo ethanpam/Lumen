@@ -1057,8 +1057,6 @@ class DPArrayScene(Scene):
         # (instead of omitting the key), which makes p.get(...) return None
         # and `int(None)` raise TypeError. Coerce defensively.
         n         = int(p.get("n")      or 8)
-        coins     = p.get("coins") or [1, 3, 4]
-        amount    = int(p.get("amount") or 6)
         cap       = p.get("caption")    or ""
 
         if algorithm == "fibonacci":
@@ -1069,7 +1067,7 @@ class DPArrayScene(Scene):
             title_str  = f"Climbing Stairs — n={n} ways"
         elif algorithm == "house_robber":
             steps, dp, houses = _dp_house_robber_steps(n)
-            title_str  = f"House Robber — max loot"
+            title_str  = "House Robber — max loot"
         else:
             title_str = "DP"
             steps, dp = _dp_fibonacci_steps(n)

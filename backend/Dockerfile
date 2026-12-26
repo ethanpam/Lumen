@@ -4,16 +4,17 @@
 
 FROM python:3.11-slim
 
-# System deps Manim needs at runtime. Keep this list small — every package
-# extends the image. texlive is intentionally NOT installed; we don't use the
-# LaTeX-based MathTex helpers anywhere that's hot-path.
+# System deps. pycairo ships no Linux wheel, so pip compiles it (g++, pkg-config,
+# *-dev). The math scenes use MathTex, which shells out to latex + dvisvgm.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libcairo2 \
-        libpango-1.0-0 \
-        libpangocairo-1.0-0 \
-        libgdk-pixbuf2.0-0 \
-        libffi-dev \
+        g++ \
+        pkg-config \
+        libcairo2-dev \
+        libpango1.0-dev \
         ffmpeg \
+        texlive-latex-extra \
+        texlive-fonts-recommended \
+        dvisvgm \
         ca-certificates \
         curl \
     && rm -rf /var/lib/apt/lists/*
@@ -22,8 +23,8 @@ WORKDIR /app
 
 # Cache layer for pip deps — copy requirements first so a code change doesn't
 # bust the dep install layer.
-COPY backend/requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r /app/requirements.txt
+COPY backend/requirements.txt backend/requirements.lock /app/
+RUN pip install --no-cache-dir -r /app/requirements.txt -c /app/requirements.lock
 
 COPY backend /app/backend
 WORKDIR /app/backend

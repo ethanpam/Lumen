@@ -15,11 +15,11 @@ import {
   signOut,
   type LumenUser,
 } from "../lib/auth";
-import { C, SANS, BODY } from "../theme";
+import { C, SANS } from "../theme";
 
-export const AuthMenu: React.FC = () => {
-  if (!isAuthEnabled()) return null;
+export const AuthMenu: React.FC = () => (isAuthEnabled() ? <AuthMenuInner /> : null);
 
+const AuthMenuInner: React.FC = () => {
   const [user, setUser] = useState<LumenUser | null>(null);
   const [open, setOpen] = useState(false);
   const [email, setEmail] = useState("");

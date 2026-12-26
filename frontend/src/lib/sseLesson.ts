@@ -118,7 +118,7 @@ export async function streamDirectLesson(
 /** Parse a single SSE frame (multi-line "event:" / "data:" pairs). */
 export function _parseFrame(frame: string): SSEEvent | null {
   let event = "message";
-  let dataLines: string[] = [];
+  const dataLines: string[] = [];
   for (const line of frame.split("\n")) {
     if (line.startsWith("event:")) {
       event = line.slice(6).trim();

@@ -795,7 +795,6 @@ class BinaryTreePanel:
             self.vgroup = VGroup()
             return
 
-        import math
         levels = int(math.floor(math.log2(n))) + 1
         positions = []
         font = max(14, int(20 * (node_radius / 0.32)))
@@ -1125,7 +1124,6 @@ class GraphPanel:
 
     def __init__(self, num_nodes: int, edges: list, position=ORIGIN,
                  radius: float = 2.4, node_radius: float = 0.32, directed: bool = False):
-        import math
         self.num_nodes = num_nodes
         self.directed = directed
         self.node_radius = node_radius
@@ -1165,7 +1163,6 @@ class GraphPanel:
     def _trim_to_circle(self, line, src, dst):
         a = src.get_center()
         b = dst.get_center()
-        import math
         dx, dy = b[0] - a[0], b[1] - a[1]
         L = math.hypot(dx, dy) or 1
         ux, uy = dx / L, dy / L

@@ -36,7 +36,7 @@ from __future__ import annotations
 import os
 import threading
 from collections import defaultdict
-from typing import Any, Iterable
+from typing import Iterable
 
 
 # ─────────────────────────────────────────────────────────────────────────────

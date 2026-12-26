@@ -8,7 +8,6 @@ import re
 
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
-from langchain_openai import ChatOpenAI
 
 from schemas.types import LessonPlan, StepPlan
 

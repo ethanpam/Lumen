@@ -1,7 +1,6 @@
 """Tests for adaptive difficulty hints (Item #34)."""
 import json
 import os
-import re
 import sys
 
 import pytest

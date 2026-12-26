@@ -944,8 +944,6 @@ def _run_direct_lesson(job_id: str, question: str, style: str | None = None,
         # Phase 1: narrative plan
         from agent.lesson_director import (
             narrative_plan,
-            build_scene,
-            ToolCall,
         )
         from agent import trace as _trace_mod
         from schemas.types import StepPlan

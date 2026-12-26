@@ -7,7 +7,6 @@ spawning bare threading.Threads, so swapping in RQ requires only a
 import os
 import sys
 
-import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 

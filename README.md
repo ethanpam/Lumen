@@ -137,18 +137,21 @@ VITE_FLASK_URL=http://localhost:5000
 
 ## Testing
 
+The backend is tested inside the image we ship, so LaTeX, ffmpeg and cairo always match production.
+
 ```bash
-# Backend unit suite (~10s, no Manim or LLM calls)
-venv/Scripts/python.exe -m pytest backend/tests/ -m "not integration"
+docker build -f backend/Dockerfile -t lumen-backend .
+docker run --rm -v "$PWD:/repo" -w /repo lumen-backend python -m pytest backend/tests -m "not integration"
 
-# Integration: real Manim renders + real LLM calls (slow)
-venv/Scripts/python.exe -m pytest backend/tests/ -m integration
-
-# Frontend type check + production build
-cd frontend && npx tsc --noEmit && npm run build
+# Lint + types
+pip install -r backend/requirements-dev.txt
+cd backend && ruff check . && mypy
+cd frontend && npm run lint && npx tsc --noEmit && npm run build
 ```
 
-Current status: **286 unit tests passing**, frontend builds clean at ~345 kB initial JS (monaco + katex code-split into lazy chunks).
+After changing `backend/requirements.txt`, refresh the lock with the command at the top of `backend/requirements.lock`.
+
+Work lands in `main` through pull requests. `prod` is what is deployed.
 
 ## Adding a new scene type
 

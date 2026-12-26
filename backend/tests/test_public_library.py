@@ -1,5 +1,4 @@
 """Tests for the public-share discovery endpoint (Item #31)."""
-import json
 import os
 import sys
 

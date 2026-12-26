@@ -360,7 +360,6 @@ def test_quiz_attempt_concurrent_writes_dont_drop(authed_client, tmp_path, monke
 def test_quiz_attempt_authed_persists(authed_client, tmp_path, monkeypatch):
     """With a valid token, the attempt is appended to quiz_attempts.json
     under the user_id from the JWT."""
-    attempts_path = tmp_path / "data" / "quiz_attempts.json"
     monkeypatch.setattr(
         os.path, "dirname",
         lambda p, _orig=os.path.dirname: (
@@ -445,8 +444,7 @@ def test_auth_menu_renders_null_when_auth_disabled():
     )
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
-    assert "isAuthEnabled" in text
-    assert "return null" in text
+    assert "isAuthEnabled() ? <AuthMenuInner /> : null" in text
 
 
 def test_library_page_renders_cloud_shares_only_when_present():
