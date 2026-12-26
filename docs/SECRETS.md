@@ -41,6 +41,7 @@ through the provider list and uses whichever responds first.
 | `LUMEN_ENV` | No | `app.py::_init_sentry` | `dev` | Tag used by Sentry events |
 | `LUMEN_RATE_LIMIT` | No | `app.py` (Item #18) | `10` | Requests/IP/window. `0` disables. |
 | `LUMEN_RATE_LIMIT_WINDOW_SECONDS` | No | `app.py` (Item #18) | `86400` | Default 24h window |
+| `LUMEN_ALLOWED_ORIGINS` | No | `app.py` | `http://localhost:5173,http://127.0.0.1:5173` | Sites allowed to call the API from a browser |
 | `LUMEN_TTS_ENABLED` | No | `agent/tts.py` (Item #8) | `0` | Set `1` to enable narration mux |
 | `LUMEN_TTS_VOICE` | No | `agent/tts.py` | `en-US-AriaNeural` | edge-tts voice name |
 | `LUMEN_MAX_TOOL_CALLS` | No | `scenes/tool_executor.py` | `20` | Hard cap per scene |

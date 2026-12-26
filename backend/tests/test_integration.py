@@ -110,7 +110,7 @@ def test_render_unknown_scene_results_in_error_status(client):
 # ---------------------------------------------------------------------------
 
 def test_cors_header_present(client):
-    res = client.get("/health", headers={"Origin": "http://localhost:3000"})
+    res = client.get("/health", headers={"Origin": "http://localhost:5173"})
     assert res.status_code == 200
     assert "Access-Control-Allow-Origin" in res.headers
 
@@ -119,7 +119,7 @@ def test_cors_preflight(client):
     res = client.options(
         "/ask",
         headers={
-            "Origin": "http://localhost:3000",
+            "Origin": "http://localhost:5173",
             "Access-Control-Request-Method": "POST",
             "Access-Control-Request-Headers": "Content-Type",
         },

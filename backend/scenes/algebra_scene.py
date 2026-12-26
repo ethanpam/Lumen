@@ -4,6 +4,8 @@ import os
 
 import numpy as np
 import sympy as sp
+
+from scenes.safe_math import parse_math
 from manim import *
 
 # ---------------------------------------------------------------------------
@@ -32,7 +34,7 @@ def _load_params() -> dict:
 
 def _parse(expression: str):
     x = sp.Symbol("x")
-    expr = sp.sympify(expression)
+    expr = parse_math(expression)
     func = sp.lambdify(x, expr, modules=["numpy"])
     return expr, func, x
 
@@ -311,8 +313,8 @@ class InequalityScene(Scene):
 
         x_sym = sp.Symbol("x")
         try:
-            lhs = sp.sympify(lhs_str.strip())
-            rhs = sp.sympify(rhs_str.strip())
+            lhs = parse_math(lhs_str.strip())
+            rhs = parse_math(rhs_str.strip())
             diff_expr = lhs - rhs
             bpts = [float(b.evalf()) for b in sp.solve(diff_expr, x_sym) if b.is_real]
         except Exception:

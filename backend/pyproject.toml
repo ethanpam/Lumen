@@ -3,8 +3,12 @@ target-version = "py311"
 
 [tool.ruff.lint]
 # Every rule here blocks a merge. Hit the same mistake twice? Add a rule, not a comment.
-select = ["E9", "F", "B", "S102", "S307", "S602", "S605"]
+select = ["E9", "F", "B", "S102", "S307", "S602", "S605", "TID251"]
 ignore = ["B007", "B905"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"sympy.sympify".msg = "sympify() runs eval() on strings. Use scenes.safe_math.parse_math."
+"sympy.parsing.sympy_parser".msg = "parse_expr() runs eval(). Use scenes.safe_math.parse_math."
 
 [tool.ruff.lint.per-file-ignores]
 "scenes/*" = ["F403", "F405"]            # `from manim import *` is Manim's own convention

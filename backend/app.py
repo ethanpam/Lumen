@@ -355,6 +355,24 @@ def _parse_target_minutes(body: dict):
     return value
 
 
+_NOTE_TAGS = {"h2", "h3", "p", "ul", "ol", "li", "strong", "em"}
+
+
+def _clean_note_html(html: str) -> str:
+    """Keep only plain formatting tags. The model's output is inserted into the
+    page as HTML, and an uploaded image can talk it into emitting a script."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup.find_all(["script", "style"]):
+        tag.decompose()
+    for tag in soup.find_all(True):
+        if tag.name in _NOTE_TAGS:
+            tag.attrs = {}
+        else:
+            tag.unwrap()
+    return soup.decode()
+
+
 def _init_sentry() -> None:
     """Initialize Sentry if SENTRY_DSN is set AND sentry-sdk is installed.
 
@@ -387,7 +405,11 @@ def create_app(testing: bool = False) -> Flask:
     app = Flask(__name__)
     app.config["TESTING"] = testing
     _init_sentry()
-    CORS(app)
+    # Any site could otherwise drive a backend running on the visitor's machine.
+    # The deployed frontend is same-origin (nginx proxy) and needs no entry here.
+    CORS(app, origins=os.environ.get(
+        "LUMEN_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(","))
 
     # Item #30 — wire the real-time-collab WebSocket route. Safe no-op if
     # flask-sock isn't installed (logged at startup).
@@ -658,7 +680,8 @@ def create_app(testing: bool = False) -> Flask:
         )
         try:
             response = call_gemini(prompt, response_schema=schema)
-            return jsonify(json.loads(response.text))
+            note = json.loads(response.text)
+            return jsonify({"title": note["title"], "html": _clean_note_html(note["html"])})
         except Exception as exc:
             app.logger.exception("format-note failed")
             return jsonify({"error": "format-note failed", "detail": str(exc)}), 500
@@ -1418,7 +1441,8 @@ def create_app(testing: bool = False) -> Flask:
 if __name__ == "__main__":
     # use_reloader=False: the dev reloader wipes the in-memory _jobs dict
     # mid-render whenever any file is touched, orphaning polling frontends.
-    # host=0.0.0.0 + PORT env var so containerized deploys (Fly.io, Docker)
-    # can drive the bind address externally.
+    # Local only: containers run gunicorn instead. The Flask debugger executes
+    # code for whoever can reach it, so it stays off unless asked for.
     port = int(os.environ.get("PORT", "5000"))
-    create_app().run(debug=True, use_reloader=False, host="0.0.0.0", port=port)
+    create_app().run(debug=os.environ.get("FLASK_DEBUG") == "1", use_reloader=False,
+                     host="127.0.0.1", port=port)
