@@ -39,8 +39,12 @@ through the provider list and uses whichever responds first.
 | `SENTRY_DSN` | No | `app.py::_init_sentry` | — | When unset, Sentry is disabled entirely. |
 | `SENTRY_TRACES_RATE` | No | `app.py::_init_sentry` | `0.1` | Float 0.0-1.0 |
 | `LUMEN_ENV` | No | `app.py::_init_sentry` | `dev` | Tag used by Sentry events |
-| `LUMEN_RATE_LIMIT` | No | `app.py` (Item #18) | `10` | Requests/IP/window. `0` disables. |
+| `LUMEN_RATE_LIMIT` | No | `app.py` | `10` | Full AI lessons per IP per window. `0` disables. |
+| `LUMEN_LIGHT_RATE_LIMIT` | No | `app.py` | `300` | Single AI calls and renders per IP per window. `0` disables. |
 | `LUMEN_RATE_LIMIT_WINDOW_SECONDS` | No | `app.py` (Item #18) | `86400` | Default 24h window |
+| `LUMEN_TRUSTED_PROXIES` | Behind a proxy | `app.py` | `0` | Number of our own proxies in front, so limits see the visitor's real IP |
+| `LUMEN_DATA_DIR` | No | `app.py` | `backend/data` | Shares and quiz history. Must be on a persistent disk |
+| `LUMEN_MAX_RENDERS` | No | `renderer/worker.py` | `4` | Renders running at once |
 | `LUMEN_ALLOWED_ORIGINS` | No | `app.py` | `http://localhost:5173,http://127.0.0.1:5173` | Sites allowed to call the API from a browser |
 | `LUMEN_TTS_ENABLED` | No | `agent/tts.py` (Item #8) | `0` | Set `1` to enable narration mux |
 | `LUMEN_TTS_VOICE` | No | `agent/tts.py` | `en-US-AriaNeural` | edge-tts voice name |

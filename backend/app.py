@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 from google.genai import types as genai_types
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 load_dotenv(os.path.join(os.path.dirname(__file__), ".env"))
 
@@ -20,7 +21,7 @@ from agent.leetcode_parser import parse_problem as parse_leetcode_problem
 from agent.math_parser import parse_math
 from agent.planner import plan as plan_math
 from renderer.worker import (
-    get_job, submit_direct_lesson, submit_lesson, pin_video, unpin_video,
+    fail_interrupted_jobs, get_job, submit_direct_lesson, submit_lesson, pin_video, unpin_video,
 )
 from auth import current_user, is_enabled as auth_is_enabled
 from schemas.types import StepPlan
@@ -271,7 +272,11 @@ _MIME_FROM_EXT = {
 _ALLOWED_MIMES = frozenset(_MIME_FROM_EXT.values())
 
 # ── Share storage (file-backed dict keyed by 8-char base62 short codes) ──
-_SHARES_PATH = os.path.join(os.path.dirname(__file__), "shares.json")
+# User data. In a deployment this must be on the persistent volume.
+_DATA_DIR = os.environ.get("LUMEN_DATA_DIR") or os.path.join(os.path.dirname(__file__), "data")
+os.makedirs(_DATA_DIR, exist_ok=True)
+_SHARES_PATH = os.path.join(_DATA_DIR, "shares.json")
+_QUIZ_ATTEMPTS_PATH = os.path.join(_DATA_DIR, "quiz_attempts.json")
 _SHARES_LOCK = threading.Lock()
 _SHARE_ALPHABET = string.ascii_letters + string.digits  # base62
 _SHARE_CODE_LEN = 8
@@ -373,6 +378,14 @@ def _clean_note_html(html: str) -> str:
     return soup.decode()
 
 
+# Each of these costs an AI call or a render.
+_LIGHT_LIMITED_ROUTES = frozenset({
+    "/breakdown", "/render", "/api/render-lesson", "/api/ocr", "/api/format-note",
+    "/api/parse-problem", "/api/parse-problem-v2", "/api/parse-followup",
+    "/api/parse-leetcode", "/api/breakdown", "/api/quiz",
+})
+
+
 def _init_sentry() -> None:
     """Initialize Sentry if SENTRY_DSN is set AND sentry-sdk is installed.
 
@@ -404,6 +417,14 @@ def _init_sentry() -> None:
 def create_app(testing: bool = False) -> Flask:
     app = Flask(__name__)
     app.config["TESTING"] = testing
+    app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
+    # How many proxies we run in front. Their X-Forwarded-For entries are real;
+    # anything earlier in that header is whatever the client typed.
+    proxies = int(os.environ.get("LUMEN_TRUSTED_PROXIES", "0"))
+    if proxies:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxies, x_proto=proxies)  # type: ignore[method-assign]
+    if not testing:
+        fail_interrupted_jobs()
     _init_sentry()
     # Any site could otherwise drive a backend running on the visitor's machine.
     # The deployed frontend is same-origin (nginx proxy) and needs no entry here.
@@ -419,29 +440,28 @@ def create_app(testing: bool = False) -> Flask:
     except Exception as exc:  # pragma: no cover — defensive
         app.logger.warning("[collab] route registration failed: %s", exc)
 
-    # Item #18 — per-IP rate limit on heavy endpoints. 10/day anonymous per
-    # IP by default; disabled in tests so the existing suite isn't perturbed.
-    # Override via LUMEN_RATE_LIMIT="0" to disable, or any integer to override.
-    _rate_limit_max = 0 if testing else int(
-        os.environ.get("LUMEN_RATE_LIMIT", "10"),
-    )
+    # Per-IP daily limits, off in tests. "lesson" is a full AI lesson; "light"
+    # is a single AI call or a single render. 0 disables a limit.
+    _rate_limits = {"lesson": 0, "light": 0} if testing else {
+        "lesson": int(os.environ.get("LUMEN_RATE_LIMIT", "10")),
+        "light": int(os.environ.get("LUMEN_LIGHT_RATE_LIMIT", "300")),
+    }
     _rate_limit_window = int(
         os.environ.get("LUMEN_RATE_LIMIT_WINDOW_SECONDS", "86400"),
     )
 
-    def _enforce_rate_limit():
-        """Decorator-less guard returning 429 when exceeded; else None to continue.
+    @app.before_request
+    def _limit_light_routes():
+        if request.method == "POST" and request.path in _LIGHT_LIMITED_ROUTES:
+            return _enforce_rate_limit("light")
+        return None
 
-        Heavy endpoints call this at the top of their handler. We don't use a
-        before_request hook because most endpoints (health, status polls,
-        media) should NOT be limited.
-        """
+    def _enforce_rate_limit(kind: str = "lesson"):
+        """Return a 429 response when this IP is over its limit, else None."""
         from rate_limit import check_rate_limit
-        ip = (request.headers.get("X-Forwarded-For", request.remote_addr) or
-              "unknown").split(",")[0].strip()
         allowed, retry_after = check_rate_limit(
-            key=f"ip:{ip}",
-            max_requests=_rate_limit_max,
+            key=f"{kind}:{request.remote_addr}",
+            max_requests=_rate_limits[kind],
             window_seconds=_rate_limit_window,
         )
         if allowed:
@@ -527,9 +547,6 @@ def create_app(testing: bool = False) -> Flask:
 
     @app.post("/render")
     def render():
-        # NOTE: /render is intentionally NOT rate-limited — the frontend's
-        # prerender warmer hits it ~10× on first page load. The expensive
-        # LLM-backed endpoints (/ask, /api/direct-lesson*) carry the quota.
         body = request.get_json(silent=True) or {}
         scene = body.get("scene")
         params = body.get("params", {})
@@ -583,6 +600,9 @@ def create_app(testing: bool = False) -> Flask:
 
     @app.get("/media/<path:filename>")
     def serve_media(filename):
+        # The same volume holds the jobs database and private user data.
+        if not filename.endswith((".mp4", ".chapters.json")):
+            return jsonify({"error": "not found"}), 404
         media_dir = os.path.realpath(os.path.join(os.path.dirname(__file__), "media"))
         target = os.path.realpath(os.path.join(media_dir, filename))
         if not target.startswith(media_dir + os.sep):
@@ -1367,10 +1387,6 @@ def create_app(testing: bool = False) -> Flask:
         except (TypeError, ValueError):
             question_index = None
 
-        attempts_path = os.path.join(
-            os.path.dirname(__file__), "data", "quiz_attempts.json",
-        )
-        os.makedirs(os.path.dirname(attempts_path), exist_ok=True)
         record = {
             "user_id": viewer["sub"],
             "scene": scene,
@@ -1385,16 +1401,16 @@ def create_app(testing: bool = False) -> Flask:
         try:
             with _QUIZ_ATTEMPTS_LOCK:
                 existing: list = []
-                if os.path.exists(attempts_path):
-                    with open(attempts_path, encoding="utf-8") as fh:
+                if os.path.exists(_QUIZ_ATTEMPTS_PATH):
+                    with open(_QUIZ_ATTEMPTS_PATH, encoding="utf-8") as fh:
                         raw = json.load(fh)
                     if isinstance(raw, list):
                         existing = raw
                 existing.append(record)
-                tmp = attempts_path + ".tmp"
+                tmp = _QUIZ_ATTEMPTS_PATH + ".tmp"
                 with open(tmp, "w", encoding="utf-8") as fh:
                     json.dump(existing, fh, indent=2)
-                os.replace(tmp, attempts_path)
+                os.replace(tmp, _QUIZ_ATTEMPTS_PATH)
         except OSError as exc:
             app.logger.warning("quiz-attempt write failed: %s", exc)
             return jsonify({"error": "store failed"}), 500
@@ -1443,6 +1459,9 @@ if __name__ == "__main__":
     # mid-render whenever any file is touched, orphaning polling frontends.
     # Local only: containers run gunicorn instead. The Flask debugger executes
     # code for whoever can reach it, so it stays off unless asked for.
-    port = int(os.environ.get("PORT", "5000"))
+    # Not 5000: macOS AirPlay Receiver already listens there.
+    port = int(os.environ.get("PORT", "5001"))
+    for limit in ("LUMEN_RATE_LIMIT", "LUMEN_LIGHT_RATE_LIMIT"):
+        os.environ.setdefault(limit, "0")
     create_app().run(debug=os.environ.get("FLASK_DEBUG") == "1", use_reloader=False,
                      host="127.0.0.1", port=port)

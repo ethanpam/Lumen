@@ -216,6 +216,9 @@ class JobDictProxy:
             return default
         return _TrackedDict(self._backend, key, val)
 
+    def keys(self) -> Iterator[str]:
+        return self._backend.keys()
+
     def pop(self, key: str, default=None) -> Any:
         val = self._backend.get(key, default)
         self._backend.delete(key)

@@ -13,7 +13,7 @@ import { flaskBase } from "./api";
 /** Convert flaskBase() (http) into the matching ws/wss URL. */
 function _wsBase(): string {
   const http = flaskBase();
-  // Vite dev base is `http://localhost:5000`; production may be `https://...`
+  // Vite dev base is `http://localhost:5001`; production may be `https://...`
   if (http.startsWith("https://")) return "wss://" + http.slice(8);
   if (http.startsWith("http://")) return "ws://" + http.slice(7);
   // Relative URLs — fall back to the current origin
@@ -21,7 +21,7 @@ function _wsBase(): string {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     return `${proto}//${window.location.host}`;
   }
-  return "ws://localhost:5000";
+  return "ws://localhost:5001";
 }
 
 export interface CollabSession {
