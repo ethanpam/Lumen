@@ -21,7 +21,7 @@ from agent.lesson_director import (
     direct_lesson,
 )
 from schemas.tools import VALID_TOOL_NAMES, VISUAL_TOOLS
-from schemas.types import LessonPlan, StepPlan
+from schemas.types import LessonPlan
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -754,7 +754,7 @@ def test_submit_direct_lesson_returns_immediately(mocker):
     # return in well under that.
     def slow_narrative(*args, **kwargs):
         time.sleep(1.0)
-        from agent.lesson_director import NarrativePlan, ScenePlan
+        from agent.lesson_director import ScenePlan
         return NarrativePlan(
             lesson_title="x", core_insight="y", narrative_arc="z",
             scenes=[ScenePlan(title="A", objective="o"),
@@ -777,7 +777,7 @@ def test_submit_direct_lesson_returns_immediately(mocker):
 def test_run_direct_lesson_stage_progression(mocker):
     """As the agent advances, stage transitions through planning → building → mirror."""
     from renderer.worker import _run_direct_lesson, _jobs
-    from agent.lesson_director import NarrativePlan, ScenePlan, ToolCall
+    from agent.lesson_director import ScenePlan, ToolCall
 
     fake_narrative = NarrativePlan(
         lesson_title="T", core_insight="I", narrative_arc="A",
@@ -813,7 +813,7 @@ def test_run_direct_lesson_retry_uses_parallel_executor(mocker):
     many _safe_build_scene calls are in-flight simultaneously."""
     import threading as _th
     from renderer.worker import _run_direct_lesson, _jobs
-    from agent.lesson_director import NarrativePlan, ScenePlan, ToolCall
+    from agent.lesson_director import ScenePlan, ToolCall
 
     fake_narrative = NarrativePlan(
         lesson_title="T", core_insight="I", narrative_arc="A",
@@ -877,7 +877,7 @@ def test_run_direct_lesson_retry_records_stage_timing(mocker):
     the trace so the cost is visible in /api/trace/<id>."""
     from renderer.worker import _run_direct_lesson, _jobs
     from agent.trace import get_trace
-    from agent.lesson_director import NarrativePlan, ScenePlan, ToolCall
+    from agent.lesson_director import ScenePlan, ToolCall
 
     fake_narrative = NarrativePlan(
         lesson_title="T", core_insight="I", narrative_arc="A",
@@ -965,10 +965,9 @@ def test_dynamic_scene_renders(tmp_path):
     Render a minimal DynamicScene with a known tool call sequence.
     Asserts the output MP4 exists and is non-empty.
     """
-    import json, subprocess, tempfile
+    import json, subprocess
 
     job_id = "test_dynamic_001"
-    temp_dir = str(tmp_path)
     params = {
         "title": "Two Pointers",
         "tool_calls": [

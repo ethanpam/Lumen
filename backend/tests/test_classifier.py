@@ -8,11 +8,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from schemas.types import (
-    CriticalPointsSchema,
-    FunctionPlotSchema,
     LimitSchema,
     RiemannSumSchema,
-    TangentLineSchema,
 )
 
 

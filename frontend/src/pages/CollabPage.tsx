@@ -8,7 +8,7 @@
 //   4. On unmount, destroy session (drops the WS + frees the Y.Doc)
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Editor, { Monaco } from "@monaco-editor/react";
+import Editor from "@monaco-editor/react";
 import type { editor as MonacoEditorNS } from "monaco-editor";
 import { Users, Copy, Check } from "lucide-react";
 
@@ -93,7 +93,7 @@ export const CollabPage: React.FC = () => {
   // Bind Monaco to the shared Y.Text once both the editor and the session
   // are ready. The binding lib is lazy-imported so the Monaco-only chunks
   // don't pull it in.
-  const handleMount = (editor: MonacoEditorNS.IStandaloneCodeEditor, _monaco: Monaco) => {
+  const handleMount = (editor: MonacoEditorNS.IStandaloneCodeEditor) => {
     editorRef.current = editor;
     void _maybeBind();
   };
@@ -119,6 +119,7 @@ export const CollabPage: React.FC = () => {
   };
 
   // Bind also fires when session arrives after the editor mounts
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- _maybeBind is new every render; session is its only real input
   useEffect(() => { void _maybeBind(); }, [session]);
 
   const handleCopyLink = async () => {
@@ -133,7 +134,7 @@ export const CollabPage: React.FC = () => {
   };
 
   const handleNewRoom = () => {
-    let candidate = "";
+    let candidate: string;
     do { candidate = _randomRoomId(); }
     while (!isValidRoomId(candidate));
     setRoomId(candidate);

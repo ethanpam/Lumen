@@ -1210,7 +1210,6 @@ class ShellMethodScene(Scene):
 
         # Label one shell
         mid_shell = shells[n_shells // 2]
-        xd_mid = domain[0] + (n_shells // 2 + 0.5) * dx
         r_label = MathTex(r"r=x", font_size=18, color=YELLOW).next_to(mid_shell, DOWN, buff=0.15)
         h_label = MathTex(r"h=f(x)", font_size=18, color=YELLOW).next_to(mid_shell, RIGHT, buff=0.08)
         self.play(Write(r_label), Write(h_label))
@@ -1395,10 +1394,9 @@ class ImproperIntegralScene(Scene):
             lim = sp.limit(sp.integrate(expr, (x_sym, a, sp.Symbol("b"))),
                            sp.Symbol("b"), sp.oo)
             converges   = lim.is_finite
-            limit_val   = float(lim) if converges else None
             conv_str    = f"{float(lim):.4f}" if converges else r"\infty"
         except Exception:
-            converges, limit_val, conv_str = None, None, "?"
+            converges, conv_str = None, "?"
 
         # Animate expanding area
         b_tracker = ValueTracker(a + 0.5)
@@ -1469,7 +1467,7 @@ class USubstitutionScene(Scene):
                 if not math.isfinite(v):
                     raise ValueError("non-finite test")
             except Exception:
-                raise ValueError("u_func failed test eval")
+                raise ValueError("u_func failed test eval") from None
             f_u = f_u_raw
         except Exception:
             integrand_u = expr
@@ -1496,8 +1494,8 @@ class USubstitutionScene(Scene):
         graph_x = ax_x.plot(f,   x_range=domain,   color=CURVE_COLOR,   stroke_width=2.5)
         graph_u = ax_u.plot(f_u, x_range=u_domain, color=HIGHLIGHT_COLOR, stroke_width=2.5)
 
-        lbl_x = Text(f"∫ f(x) dx  (original)", font_size=20, color=CURVE_COLOR).next_to(ax_x, DOWN, buff=0.3)
-        lbl_u = Text(f"∫ f(u) du  (after sub)", font_size=20, color=HIGHLIGHT_COLOR).next_to(ax_u, DOWN, buff=0.3)
+        lbl_x = Text("∫ f(x) dx  (original)", font_size=20, color=CURVE_COLOR).next_to(ax_x, DOWN, buff=0.3)
+        lbl_u = Text("∫ f(u) du  (after sub)", font_size=20, color=HIGHLIGHT_COLOR).next_to(ax_u, DOWN, buff=0.3)
         arrow = Text(f"u = {str(u_expr)}", font_size=22, color=HIGHLIGHT_COLOR).center()
 
         title = Text(f"u-substitution:  u = {str(u_expr)}", font_size=28).to_edge(UP, buff=0.3)
@@ -1544,7 +1542,6 @@ class IntegrationByPartsScene(Scene):
         p = _load_params()
         u_str  = p.get("u_expression",  "x")
         dv_str = p.get("dv_expression", "exp(x)")
-        domain = p.get("domain") or [0, 2]
         cap    = p.get("caption", "")
 
         x_sym  = sp.Symbol("x")

@@ -28,7 +28,6 @@ Same model stack as dsa_planner / leetcode_parser:
 """
 import json
 import os
-import re
 from typing import List, Type
 
 from dotenv import load_dotenv

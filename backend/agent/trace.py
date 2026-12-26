@@ -16,9 +16,7 @@ import json
 import os
 import threading
 import time
-import uuid
 from dataclasses import dataclass, field, asdict
-from typing import Any
 
 
 _TRACES_DIR = os.path.join(

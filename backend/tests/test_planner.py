@@ -100,7 +100,7 @@ def test_plan_empty_steps_raises(mocker):
 # ---------------------------------------------------------------------------
 
 def test_ask_returns_new_fields(client, mocker):
-    from schemas.types import StepPlan, LessonPlan
+    from schemas.types import LessonPlan
     mocker.patch("app.classify_domain", return_value="math")
     mocker.patch("app.plan_math", return_value=LessonPlan(
         concept="derivative", level="calculus",

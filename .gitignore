@@ -27,3 +27,7 @@ new_mainfile.tsx
 backend/integration_audit.log
 backend/scripts/warmup.log
 backend/shares.json
+/media/
+# Emitted by tsc -b; vite.config.ts is the source
+frontend/vite.config.js
+frontend/vite.config.d.ts

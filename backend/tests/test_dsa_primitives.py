@@ -2,16 +2,14 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
-import pytest
 
-from manim import Scene
 from scenes.dsa_primitives import (
     ArrayStrip, Pointer, HighlightZone, HashMapPanel, StatePanel,
     ComparisonMarker, StackWidget, DependencyArc,
     GridPanel, BinaryTreePanel, RecursionTree, IntervalBars,
     DoublyLinkedListPanel, GraphPanel, CodePanel,
     ComplexityBadge, InvariantOverlay, BruteForceComparison, BinaryRegister,
-    DEFAULT_CELL, HILITE, KEEP, REJECT, PTR_COLORS,
+    DEFAULT_CELL, PTR_COLORS,
     caption_strip, result_box, action_text,
 )
 

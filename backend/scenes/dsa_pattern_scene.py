@@ -9,18 +9,15 @@ Each scene:
 No visual code is duplicated across scenes — everything reusable lives in
 dsa_primitives.
 """
-from collections import deque
 
 import numpy as np
 from manim import *
 
 from scenes.dsa_primitives import (
-    DEFAULT_CELL, HILITE, KEEP, REJECT, PTR_COLORS, PANEL_BG,
-    ArrayStrip, Pointer, HighlightZone, HashMapPanel, StatePanel,
-    ComparisonMarker, StackWidget, DependencyArc,
-    GridPanel, GridArrow, BinaryTreePanel, RecursionTree, IntervalBars,
+    DEFAULT_CELL, HILITE, KEEP, REJECT, PTR_COLORS, ArrayStrip, Pointer, HighlightZone, HashMapPanel, StatePanel,
+    ComparisonMarker, StackWidget, GridPanel, GridArrow, BinaryTreePanel, RecursionTree, IntervalBars,
     DoublyLinkedListPanel, GraphPanel, CodePanel,
-    ComplexityBadge, InvariantOverlay, BruteForceComparison, BinaryRegister,
+    ComplexityBadge, BruteForceComparison, BinaryRegister,
     ChapterRecorder,
     load_params, show_title_card, caption_strip, result_box, action_text,
 )
@@ -399,13 +396,11 @@ def _two_pointers_opposite_steps(arr: list, algorithm: str, target=None) -> tupl
 
     elif algorithm == "container_water":
         best = 0
-        best_pair = (0, 0)
         while L < R:
             h = min(arr[L], arr[R])
             area = h * (R - L)
             if area > best:
                 best = area
-                best_pair = (L, R)
             steps.append({"L": L, "R": R, "match": False,
                            "area": area,
                            "action": f"width={R - L}, h={h}, area={area} (best={best})",
@@ -2875,7 +2870,6 @@ class TrieOpsScene(Scene):
         # Mobjects: build all nodes and edges (initially invisible)
         node_mobs = {"": root_g}
         edge_mobs = {}    # parent_prefix -> {char: Line}
-        char_lbl_mobs = {}
         for pre in prefixes - {""}:
             x, y = positions[pre]
             c = Circle(radius=0.20, color=WHITE, stroke_width=2,
@@ -3133,7 +3127,7 @@ class SegmentTreeScene(Scene):
         queries = p.get("queries", [[1, 3], [0, 5], [2, 4]])
         cap = p.get("caption", "")
 
-        title = Text(f"Segment Tree — range sum queries", font_size=26).to_edge(UP, buff=0.3)
+        title = Text("Segment Tree — range sum queries", font_size=26).to_edge(UP, buff=0.3)
         code_panel, badge_v = _polish(self, title, "default", "segment_tree",
                                       custom_code=p.get("pseudocode", ""))
 
@@ -5329,7 +5323,7 @@ class DPProgressionScene(Scene, ChapterRecorder):
         dup_text.next_to(tree_title, DOWN, buff=0.3)
         self.play(FadeIn(dup_text), run_time=0.3)
 
-        complexity_bad = Text(f"Time: O(2^n) — exponential",
+        complexity_bad = Text("Time: O(2^n) — exponential",
                                 font_size=16, color="#fca5a5")
         complexity_bad.next_to(dup_text, DOWN, buff=0.2)
         self.play(FadeIn(complexity_bad), run_time=0.3)
@@ -5360,7 +5354,7 @@ class DPProgressionScene(Scene, ChapterRecorder):
                       memo_grid.anim_set_fill(1, k + 1, GREEN, 0.7),
                       run_time=0.10)
 
-        complexity_good = Text(f"Time: O(n) — each subproblem solved once",
+        complexity_good = Text("Time: O(n) — each subproblem solved once",
                                  font_size=16, color="#10b981")
         complexity_good.next_to(memo_grid.vgroup, DOWN, buff=0.4)
         self.play(FadeIn(complexity_good), run_time=0.3)

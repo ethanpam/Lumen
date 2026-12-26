@@ -390,7 +390,7 @@ const PasteProblemPage: React.FC<PasteProblemPageProps> = ({
       if (myGen !== shareGen.current) return;
       setShareCode(code);
       const url = `${window.location.origin}/r/${code}`;
-      try { await navigator.clipboard.writeText(url); } catch {}
+      try { await navigator.clipboard.writeText(url); } catch { /* clipboard blocked: the code is still shown */ }
     } catch (e) {
       if (myGen !== shareGen.current) return;
       setShareCode(null);
@@ -472,7 +472,7 @@ const PasteProblemPage: React.FC<PasteProblemPageProps> = ({
       }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [initialShare]);
 
   const handleSaveToLibrary = useCallback(async () => {

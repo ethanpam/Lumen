@@ -46,7 +46,7 @@ export async function getClient(): Promise<any | null> {
         _env("VITE_SUPABASE_ANON_KEY"),
       );
       return _client;
-    } catch (err) {
+    } catch {
       // SDK not installed — silently disable. The Lumen contract is that
       // auth is OPTIONAL; missing SDK means anonymous mode, not an error.
       console.info("[auth] @supabase/supabase-js not installed — running anonymous");

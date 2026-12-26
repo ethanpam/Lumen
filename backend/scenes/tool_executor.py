@@ -7,7 +7,6 @@ Unknown tools or bad args are logged and skipped — the scene never crashes.
 """
 from __future__ import annotations
 
-import json
 import os
 from typing import Any
 
@@ -20,7 +19,6 @@ from scenes.dsa_primitives import (
     StackWidget,
     GridPanel,
     PTR_COLORS,
-    DEFAULT_CELL,
     load_params,
     show_title_card,
     caption_strip,

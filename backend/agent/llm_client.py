@@ -164,4 +164,4 @@ def extract_json(raw: str):
                     return json.loads(cleaned[s:e + 1])
                 except json.JSONDecodeError:
                     continue
-        raise ValueError(f"could not parse JSON: {cleaned[:200]}")
+        raise ValueError(f"could not parse JSON: {cleaned[:200]}") from None

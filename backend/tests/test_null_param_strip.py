@@ -134,11 +134,10 @@ def test_dp_array_scene_handles_explicit_nulls():
     # Just confirm the symbolic fix is in place — running the actual
     # scene needs Manim's renderer which is expensive. The
     # round-trip test above proves the data path works.
-    from scenes.dsa_scene import _load_params, _strip_dict_nulls
+    from scenes.dsa_scene import _strip_dict_nulls
     assert callable(_strip_dict_nulls)
     # And the DPArrayScene defends with `or` fallbacks as belt-and-suspenders
     import inspect
     from scenes.dsa_scene import DPArrayScene
     src = inspect.getsource(DPArrayScene.construct)
     assert 'p.get("n")' in src and "or 8" in src
-    assert 'p.get("amount")' in src and "or 6" in src

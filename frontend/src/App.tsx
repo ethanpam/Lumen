@@ -34,7 +34,6 @@ import {
   X,
   Check,
   FileImage,
-  Code as CodeIcon,
   Loader2,
   Bookmark,
   ListMusic,
@@ -50,7 +49,6 @@ import type { ParsedProblem, AnimResult } from "./types";
 import {
   flaskBase,
   pollJob,
-  setLiveProgress,
   useLiveProgress,
   ocrFile,
   parseProblemV2,
@@ -719,16 +717,6 @@ function extractAllArrays(text: string, max = 4): number[][] {
   return out;
 }
 
-// Backwards-compatible: first array if any, with the original ≥2-element gate
-// (sort/search topics need at least two items to be meaningful).
-function extractArray(text: string): number[] | null {
-  const all = extractAllArrays(text, 1);
-  if (!all.length) return null;
-  const first = all[0];
-  if (first.length < 2 || first.length > 20) return null;
-  return first;
-}
-
 // Pull a target integer out of natural-language phrasing:
 //   "target = 9", "target: 9", "sum to 9", "sums to 9", "find 7", "looking for 7"
 // Returns null if no clear target is found.
@@ -822,7 +810,7 @@ async function generateAnimation(
   // the text is too short to extract anything useful.
   const hasInputs =
     !!extraContext &&
-    /[\[\]0-9]/.test(extraContext) &&
+    /[[\]0-9]/.test(extraContext) &&
     extraContext.trim().length >= 15;
   if (!override && hasInputs) {
     try {
@@ -1326,7 +1314,7 @@ function detectExpression(text: string): ExpressionHit | null {
 function safeEvalArithmetic(expr: string): number | null {
   if (!/^[\d\s+\-*/().]+$/.test(expr) || !expr.trim()) return null;
   try {
-    // eslint-disable-next-line no-new-func
+     
     const out = Function(`"use strict"; return (${expr})`)();
     return typeof out === "number" && Number.isFinite(out) ? out : null;
   } catch {
@@ -1336,72 +1324,6 @@ function safeEvalArithmetic(expr: string): number | null {
 
 // Find the first top-level + or - in `expr` (depth 0), skipping unary signs
 // and operators that follow other operators. Returns -1 if none found.
-// Last-resort detector: does this look like math at all? Anything that
-// passes goes through the LLM planner (slow path), so we want a permissive
-// but not totally credulous filter — accept anything number-y, symbol-y,
-// or with a math keyword; reject plain prose like "blah blah".
-const _MATH_KEYWORDS = [
-  // calculus — concepts + common phrases
-  "limit", "derivative", "differentiate", "integral", "integrate",
-  "antiderivative", "tangent", "secant", "asymptote", "concavity",
-  "concave", "convex", "inflection", "instantaneous", "rate of change",
-  "average rate", "slope", "velocity", "acceleration", "approach",
-  "approximate", "approximation", "maximum", "minimum", "extremum",
-  "extrema", "critical point", "optimization", "related rates",
-  "chain rule", "product rule", "quotient rule", "power rule",
-  // algebra / pre-calc
-  "polynomial", "quadratic", "cubic", "exponential", "logarithm",
-  "factor", "expand", "simplify", "inequality", "absolute value",
-  "coefficient", "intercept", "y-intercept", "x-intercept", "vertex",
-  "root", "zero", "discriminant", "domain", "range",
-  // trig
-  "sin", "cos", "tan", "sec", "csc", "cot", "sine", "cosine", "tangent",
-  "radian", "degree", "amplitude", "period", "phase",
-  // analysis
-  "sum", "series", "sequence", "convergent", "divergent", "convergence",
-  "divergence", "continuous", "discontinuous", "monotonic", "monotonically",
-  "infinity", "infinite", "bounded",
-  // linear algebra
-  "matrix", "vector", "determinant", "eigenvalue", "eigenvector",
-  "transpose", "dot product", "cross product", "linear",
-  // discrete / combinatorics
-  "permutation", "combination", "factorial", "modulo", "prime",
-  // geometry
-  "triangle", "circle", "polygon", "perimeter", "circumference",
-  "hypotenuse", "area", "volume", "surface area", "angle", "radius",
-  "diameter", "diagonal",
-  // statistics / probability
-  "mean", "median", "mode", "variance", "deviation", "probability",
-  "expected value", "distribution",
-  // common verbs the LLM planner can act on
-  "function", "equation", "graph", "plot", "solve", "compute", "evaluate",
-  "find the", "calculate", "determine", "estimate", "prove",
-];
-const _MATH_SYMBOLS = /[∫∑∏≤≥≠πθ∞±√∂∇·×÷^=<>]/;
-
-function isLikelyMath(text: string): boolean {
-  const t = text.trim();
-  if (!t) return false;
-
-  // Numbers + at least one operator-ish character (catches "4+4", "x = 5",
-  // "n^2", "f(2)") — but NOT bare digits in prose like "I have 5 apples".
-  if (/\d/.test(t) && /[+\-*/=^<>()]/.test(t)) return true;
-
-  // Math symbols / Unicode ops
-  if (_MATH_SYMBOLS.test(t)) return true;
-
-  // Math keyword (whole-word match, case-insensitive)
-  const lower = t.toLowerCase();
-  for (const kw of _MATH_KEYWORDS) {
-    if (new RegExp(`\\b${kw}\\b`, "i").test(lower)) return true;
-  }
-
-  // Function-call notation: f(x), g(t), sin(2x), etc.
-  if (/\b[a-z]\s*\(\s*[^)]+\s*\)/i.test(t)) return true;
-
-  return false;
-}
-
 function topLevelAddSubIdx(expr: string): number {
   let depth = 0;
   for (let i = 0; i < expr.length; i++) {
@@ -2226,6 +2148,8 @@ const NoteEditor: React.FC<{
     }
     setTitle(note.title);
     if (editorRef.current && topics.length) decorateTopicHints(editorRef.current, topics);
+    // Only on note switch: re-running on every edit would reset the caret mid-typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [note.id]);
 
   useEffect(() => {
@@ -4041,11 +3965,12 @@ function AppEmbed({ shareCode }: { shareCode: string }) {
   );
 }
 
+// Item #32: when URL is /embed/<code>, render a stripped-down iframe-friendly page.
 export default function App() {
-  // Item #32: when URL is /embed/<code>, render a stripped-down iframe-friendly
-  // page. Early return is safe here because EMBED_MATCH is module-level.
-  if (EMBED_MATCH) return <AppEmbed shareCode={EMBED_MATCH[1]} />;
+  return EMBED_MATCH ? <AppEmbed shareCode={EMBED_MATCH[1]} /> : <MainApp />;
+}
 
+function MainApp() {
   const [route, setRoute] = useState<Route>("home");
   const [notes, setNotes] = useState<Note[]>(() => loadNotes());
   const [topics, setTopics] = useState<AnimatableTopic[]>([]);
