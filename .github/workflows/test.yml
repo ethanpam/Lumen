@@ -57,6 +57,20 @@ jobs:
           docker run --rm -v "$PWD:/repo" -w /repo lumen-backend \
             python -m pytest backend/tests/ -m "not integration" -q
 
+      # Start the image the way production does and film it working.
+      - name: Render proof videos
+        run: |
+          docker run -d --name proof -p 5001:5000 lumen-backend
+          curl -fsS --retry 30 --retry-delay 1 --retry-all-errors http://localhost:5001/health
+          python3 backend/scripts/render_proof.py http://localhost:5001 proof || { docker logs proof; exit 1; }
+      - uses: actions/upload-artifact@v7
+        id: proof
+        with:
+          name: proof-videos
+          path: proof/
+      - run: |
+          echo "### Watch it work: [download the proof videos](${{ steps.proof.outputs.artifact-url }})" >> "$GITHUB_STEP_SUMMARY"
+
   frontend:
     name: Frontend type-check + build
     runs-on: ubuntu-latest
