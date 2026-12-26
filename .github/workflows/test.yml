@@ -3,8 +3,7 @@ name: tests
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main, prod]
+  pull_request:   # every PR, so stacked ones are checked too
   workflow_dispatch:
 
 permissions:

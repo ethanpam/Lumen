@@ -36,9 +36,8 @@ def test_workflow_runs_on_push_and_pr_to_main(workflow):
     trig = workflow.get("on") or workflow.get(True)
     assert trig, "workflow must declare triggers"
     push = trig.get("push") or {}
-    pr = trig.get("pull_request") or {}
     assert "main" in (push.get("branches") or []), "should run on push to main"
-    assert "main" in (pr.get("branches") or []), "should run on PR to main"
+    assert "pull_request" in trig and trig["pull_request"] is None, "should run on every PR"
 
 
 def test_workflow_has_backend_and_frontend_jobs(workflow):
