@@ -77,6 +77,14 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
+      # These run frontend code through Node, so they skip inside the backend image.
+      - name: Frontend logic tests
+        working-directory: .
+        run: |
+          pipx run --spec pytest pytest -q -p no:cacheprovider \
+            backend/tests/test_export_library.py backend/tests/test_playlists.py \
+            backend/tests/test_srs.py backend/tests/test_sse_consumer.py
+
       - name: ESLint
         run: npm run lint
 
