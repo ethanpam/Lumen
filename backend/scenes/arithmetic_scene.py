@@ -3,6 +3,8 @@ import math
 import os
 
 import sympy as sp
+
+from scenes.safe_math import parse_math
 from manim import *
 
 
@@ -392,8 +394,8 @@ class AreaModelScene(Scene):
             self.play(FadeIn(ans))
 
         elif mode == "algebraic":
-            a_expr = sp.sympify(a_str)
-            b_expr = sp.sympify(b_str)
+            a_expr = parse_math(a_str)
+            b_expr = parse_math(b_str)
             product = sp.expand(a_expr * b_expr)
 
             a_terms = a_expr.as_ordered_terms()

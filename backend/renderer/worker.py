@@ -546,6 +546,22 @@ def _stream_progress(stderr, job_id: str, on_done: list):
         on_done.append("\n".join(err_buf[-50:]))
 
 
+_RENDER_ENV_VARS = (
+    "PATH", "HOME", "LANG", "LC_ALL", "PYTHONPATH", "VIRTUAL_ENV",
+    "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "APPDATA", "LOCALAPPDATA", "USERPROFILE",
+)
+
+
+def _render_env() -> dict[str, str]:
+    """Environment for the manim subprocess, which handles untrusted input.
+
+    No API keys. openin_any=p stops LaTeX \\input from reading files outside
+    the job's own directory (TEXMFOUTPUT).
+    """
+    env = {name: os.environ[name] for name in _RENDER_ENV_VARS if name in os.environ}
+    return {**env, "openin_any": "p", "openout_any": "p"}
+
+
 def _run_render(job_id: str, scene_type: str, params: dict):
     if scene_type not in SCENE_REGISTRY:
         _jobs[job_id] = {"status": "error", "url": None,
@@ -588,7 +604,8 @@ def _run_render(job_id: str, scene_type: str, params: dict):
             stdout=subprocess.DEVNULL,
             stderr=subprocess.PIPE,
             text=True, bufsize=1, cwd=_BACKEND_DIR,
-            env={**os.environ,
+            env={**_render_env(),
+                 "TEXMFOUTPUT": job_media_dir,
                  "MANIM_JOB_ID": job_id,
                  "MANIM_TEMP_DIR": _TEMP_DIR,
                  "LUMEN_CHAPTERS_OUT": chapters_tmp},

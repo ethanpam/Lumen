@@ -5,6 +5,8 @@ from contextlib import contextmanager
 
 import numpy as np
 import sympy as sp
+
+from scenes.safe_math import parse_math
 from manim import *
 
 # ---------------------------------------------------------------------------
@@ -69,7 +71,7 @@ def _load_params() -> dict:
 
 def _parse(expression: str):
     x = sp.Symbol("x")
-    expr = sp.sympify(expression)
+    expr = parse_math(expression)
     func = sp.lambdify(x, expr, modules=["numpy"])
     return expr, func, x
 
@@ -686,7 +688,7 @@ class TaylorSeriesScene(Scene):
         cap        = p.get("caption", "")
 
         x_sym = sp.Symbol("x")
-        expr  = sp.sympify(expression)
+        expr  = parse_math(expression)
         f_target = sp.lambdify(x_sym, expr, modules=["numpy"])
 
         # Pre-compute partial sums
@@ -834,7 +836,7 @@ class SequenceScene(Scene):
         cap      = p.get("caption", "")
 
         x_sym = sp.Symbol("x")
-        expr  = sp.sympify(formula)
+        expr  = parse_math(formula)
         f_rec = sp.lambdify(x_sym, expr, modules=["numpy"])
 
         # Compute sequence terms
@@ -921,7 +923,7 @@ class CobwebScene(Scene):
         cap      = p.get("caption",  "")
 
         x_sym = sp.Symbol("x")
-        expr  = sp.sympify(formula)
+        expr  = parse_math(formula)
         f_rec = sp.lambdify(x_sym, expr, modules=["numpy"])
 
         yr = _y_range(f_rec, domain)
@@ -1445,8 +1447,8 @@ class USubstitutionScene(Scene):
 
         x_sym = sp.Symbol("x")
         u_sym = sp.Symbol("u")
-        expr  = sp.sympify(expression)
-        u_expr = sp.sympify(u_expr_str)
+        expr  = parse_math(expression)
+        u_expr = parse_math(u_expr_str)
         f     = sp.lambdify(x_sym, expr, modules=["numpy"])
 
         # After substitution: substitute x → solve(u=g(x)) into integrand
@@ -1545,8 +1547,8 @@ class IntegrationByPartsScene(Scene):
         cap    = p.get("caption", "")
 
         x_sym  = sp.Symbol("x")
-        u_expr = sp.sympify(u_str)
-        dv_expr = sp.sympify(dv_str)
+        u_expr = parse_math(u_str)
+        dv_expr = parse_math(dv_str)
         v_expr  = sp.integrate(dv_expr, x_sym)
         du_expr = sp.diff(u_expr, x_sym)
         result  = (u_expr * v_expr - sp.integrate(v_expr * du_expr, x_sym)).simplify()

@@ -4,6 +4,8 @@ import os
 
 import numpy as np
 import sympy as sp
+
+from scenes.safe_math import parse_math
 from manim import *
 
 
@@ -61,7 +63,7 @@ class SurfacePlotScene(ThreeDScene):
         cap        = p.get("caption",   "")
 
         x_sym, y_sym = sp.symbols("x y")
-        expr = sp.sympify(expression)
+        expr = parse_math(expression)
         f    = sp.lambdify((x_sym, y_sym), expr, modules=["numpy"])
 
         # Sample the surface to compute a sensible z-range
@@ -138,7 +140,7 @@ class ContourScene(Scene):
         cap        = p.get("caption", "")
 
         x_sym, y_sym = sp.symbols("x y")
-        expr = sp.sympify(expression)
+        expr = parse_math(expression)
         f    = sp.lambdify((x_sym, y_sym), expr, modules=["numpy"])
 
         # Use matplotlib (already a Manim dep) to compute contour paths
@@ -204,8 +206,8 @@ class VectorFieldScene(Scene):
         cap             = p.get("caption", "")
 
         x_sym, y_sym = sp.symbols("x y")
-        fx_f = sp.lambdify((x_sym, y_sym), sp.sympify(x_expression), modules=["numpy"])
-        fy_f = sp.lambdify((x_sym, y_sym), sp.sympify(y_expression), modules=["numpy"])
+        fx_f = sp.lambdify((x_sym, y_sym), parse_math(x_expression), modules=["numpy"])
+        fy_f = sp.lambdify((x_sym, y_sym), parse_math(y_expression), modules=["numpy"])
 
         def vec_func(pos):
             x, y = pos[0], pos[1]
@@ -265,7 +267,7 @@ class PartialDerivativeScene(ThreeDScene):
         y_domain    = p.get("y_domain") or [-3, 3]
 
         x_sym, y_sym = sp.symbols("x y")
-        expr   = sp.sympify(expression)
+        expr   = parse_math(expression)
         f_2d   = sp.lambdify((x_sym, y_sym), expr, modules=["numpy"])
 
         d_expr = sp.diff(expr, sp.Symbol(variable))

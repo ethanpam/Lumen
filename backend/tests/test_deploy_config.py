@@ -103,10 +103,13 @@ def test_backend_app_reads_port_env_var():
     assert 'os.environ.get("PORT"' in text
 
 
-def test_backend_app_binds_all_interfaces():
-    """Inside a container, 127.0.0.1 isn't reachable from outside the pod."""
-    text = _read(_BACKEND_APP)
-    assert 'host="0.0.0.0"' in text or "host='0.0.0.0'" in text
+def test_container_binds_all_interfaces_but_dev_server_does_not():
+    """Inside a container 127.0.0.1 isn't reachable; on a laptop 0.0.0.0 is
+    reachable by the whole network."""
+    assert '"0.0.0.0:5000"' in _read(_BACKEND_DOCKERFILE)
+    dev = _read(_BACKEND_APP)
+    assert 'host="127.0.0.1"' in dev
+    assert "debug=True" not in dev
 
 
 # ─────────────────────────────────────────────────────────────────────────────
