@@ -46,14 +46,14 @@ def test_submit_lesson_enqueues_via_queue(mocker):
     job_id = w.submit_lesson([])
     enq.assert_called_once()
     call = enq.call_args
-    assert call.args[0] is w._run_lesson
+    assert call.args[0] is w._run_lesson_or_fail
     assert call.args[1] == job_id
     thread_spy.assert_not_called()
 
 
 def test_submit_direct_lesson_enqueues_via_queue(mocker):
     import renderer.worker as w
-    enq = mocker.patch.object(w._default_queue, "enqueue")
+    enq = mocker.patch.object(w._planning_queue, "enqueue")
     thread_spy = mocker.patch("renderer.worker.threading.Thread")
 
     job_id = w.submit_direct_lesson("anything",

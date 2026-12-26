@@ -31,3 +31,4 @@ backend/shares.json
 # Emitted by tsc -b; vite.config.ts is the source
 frontend/vite.config.js
 frontend/vite.config.d.ts
+backend/data/

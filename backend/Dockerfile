@@ -33,17 +33,20 @@ WORKDIR /app/backend
 # frontend container (or a CDN sidecar) can serve it.
 RUN mkdir -p /app/backend/media
 ENV PYTHONPATH=/app/backend
+# On the media volume, or a redeploy wipes shares and quiz history.
+ENV LUMEN_DATA_DIR=/app/backend/media/data
 
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
     CMD curl -fsS http://localhost:5000/health || exit 1
 
-# Production CMD: gunicorn with 2 workers + 3-minute timeout (Manim renders
-# can take ~60-180s). The Flask dev server is not safe for production.
+# One process, many threads: rate limits, collab rooms and file locks live in
+# memory, so a second process would have its own copy. Renders are subprocesses.
+# shortcut: one process per deployment, move that state to Redis to scale past it.
 # `--access-logfile -` streams Gunicorn access logs to container stdout so
 # `fly logs` / `docker logs` show traffic.
-CMD ["gunicorn", "-w", "2", "-b", "0.0.0.0:5000", \
+CMD ["gunicorn", "-w", "1", "--threads", "32", "-b", "0.0.0.0:5000", \
      "--timeout", "180", \
      "--access-logfile", "-", \
      "app:create_app()"]

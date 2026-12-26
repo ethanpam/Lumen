@@ -6,19 +6,17 @@ Highlight any concept in your notes → click **Analyze** → the agent picks a 
 
 ## Quick start
 
-Windows: double-click `start.bat` (launches backend + frontend in separate windows, press any key to stop both).
+One time: put at least one AI key in `backend/.env` (copy `backend/.env.example`).
 
-Manual:
-```bash
-# Backend (Python 3.11)
+**Mac or Linux:** `./start.sh` (needs Docker and Node). Ctrl+C stops both.
+
+**Windows:** create the venv below once, then double-click `start.bat`.
+```powershell
 python -m venv venv
 .\venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
-cd backend && python app.py            # serves on :5000
-
-# Frontend (Node 18+)
-cd frontend && npm install && npm run dev   # serves on :5173
+pip install -r backend/requirements.txt -c backend/requirements.lock
 ```
+Math animations also need LaTeX, such as MiKTeX, when running without Docker.
 
 Open http://localhost:5173.
 
@@ -132,7 +130,7 @@ GEMINI_API_KEY=                 # optional — OCR + quiz generation
 
 `frontend/.env` (copy from `.env.example`):
 ```
-VITE_FLASK_URL=http://localhost:5000
+VITE_FLASK_URL=http://localhost:5001
 ```
 
 ## Testing

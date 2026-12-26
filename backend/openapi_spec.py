@@ -4,7 +4,7 @@ OpenAPI 3.1 schema for the Lumen backend (Item #21).
 Hand-written rather than scraped from decorators so the public contract stays
 explicit. To regenerate a typed frontend client, run:
 
-    npx openapi-typescript http://localhost:5000/openapi.json \\
+    npx openapi-typescript http://localhost:5001/openapi.json \\
         -o frontend/src/lib/apiSchema.ts
 
 Only the endpoints the frontend actually depends on are described here — admin
@@ -26,7 +26,7 @@ def build_openapi_spec() -> dict:
             ),
         },
         "servers": [
-            {"url": "http://localhost:5000", "description": "Local dev"},
+            {"url": "http://localhost:5001", "description": "Local dev"},
         ],
         "paths": {
             "/health": {

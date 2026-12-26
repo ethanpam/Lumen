@@ -39,3 +39,5 @@ memory
 # OS junk
 .DS_Store
 Thumbs.db
+backend/data
+backend/shares.json

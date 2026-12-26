@@ -7,7 +7,9 @@ import type { AnimResult, ParsedProblem } from "../types";
 import { getAccessToken, isAuthEnabled } from "./auth";
 
 export const flaskBase = (): string =>
-  (import.meta.env.VITE_FLASK_URL as string | undefined) || "http://localhost:5000";
+  (import.meta.env.VITE_FLASK_URL as string | undefined) ||
+  // The deployed frontend proxies API calls from its own address.
+  (import.meta.env.DEV ? "http://localhost:5001" : window.location.origin);
 
 // ─────────────────────────────────────────────────────────────
 // Auth header helper (Item #17 completion).

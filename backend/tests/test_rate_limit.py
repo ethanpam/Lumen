@@ -71,15 +71,12 @@ def client_with_limit(monkeypatch):
 def test_direct_lesson_returns_429_after_limit(client_with_limit, mocker):
     """Item #18 regression: 4th call from same IP must hit 429."""
     mocker.patch("app.submit_direct_lesson", return_value="job-123")
-    headers = {"X-Forwarded-For": "9.9.9.9"}
     for i in range(3):
         res = client_with_limit.post("/api/direct-lesson",
-                                       json={"question": "x"},
-                                       headers=headers)
+                                       json={"question": "x"})
         assert res.status_code == 202, f"call {i+1} should pass"
     res = client_with_limit.post("/api/direct-lesson",
-                                   json={"question": "x"},
-                                   headers=headers)
+                                   json={"question": "x"})
     assert res.status_code == 429
     assert "Retry-After" in res.headers
     body = res.get_json()
@@ -92,11 +89,11 @@ def test_rate_limit_isolates_ips(client_with_limit, mocker):
     for _ in range(3):
         client_with_limit.post("/api/direct-lesson",
                                 json={"question": "x"},
-                                headers={"X-Forwarded-For": "1.1.1.1"})
+                                environ_base={"REMOTE_ADDR": "1.1.1.1"})
     # 1.1.1.1 is at cap; 2.2.2.2 should still pass
     res = client_with_limit.post("/api/direct-lesson",
                                    json={"question": "x"},
-                                   headers={"X-Forwarded-For": "2.2.2.2"})
+                                   environ_base={"REMOTE_ADDR": "2.2.2.2"})
     assert res.status_code == 202
 
 
@@ -115,5 +112,5 @@ def test_rate_limit_disabled_in_testing_mode(mocker):
     for _ in range(50):
         res = client.post("/api/direct-lesson",
                            json={"question": "x"},
-                           headers={"X-Forwarded-For": "5.5.5.5"})
+                           environ_base={"REMOTE_ADDR": "5.5.5.5"})
         assert res.status_code == 202

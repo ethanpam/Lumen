@@ -7,6 +7,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -23,6 +24,13 @@ _jobs = JobDictProxy(build_default_store())
 # Default is InProcessQueue (ThreadPoolExecutor — same shape as the prior
 # direct threading.Thread calls). Set REDIS_URL to opt into RQ.
 _default_queue = build_default_queue()
+
+# Direct lessons wait for the lesson they submit. They need their own pool:
+# sharing one deadlocks as soon as every slot is waiting.
+_planning_queue = build_default_queue()
+
+# Each render is a manim process that can use over 1 GB of memory.
+_render_slots = threading.BoundedSemaphore(int(os.environ.get("LUMEN_MAX_RENDERS", "4")))
 
 # ---------------------------------------------------------------------------
 # Quality settings
@@ -387,7 +395,9 @@ def cleanup_old_lessons(max_count: int = 200, min_age_seconds: int = 120) -> int
     """LRU eviction over media/lessons/*.mp4: keep at most max_count files.
 
     Two protections:
-    1. Files referenced in the cache index are NEVER deleted.
+    1. Pinned files (saved by a user) are NEVER deleted. Cached files are:
+       _cache_lookup re-renders when the file is gone. Protecting them kept
+       every video forever and filled the disk.
     2. Files newer than min_age_seconds are also protected to avoid racing
        in-flight renders.
 
@@ -401,23 +411,8 @@ def cleanup_old_lessons(max_count: int = 200, min_age_seconds: int = 120) -> int
     if not os.path.isdir(_LESSONS_DIR):
         return 0
 
-    # Collect cache-referenced AND user-pinned lesson IDs (sacred).
-    with _CACHE_LOCK:
-        cache_index = _load_cache_index()
-
-    def _resolve_lesson_id(entry: str) -> str | None:
-        if entry.startswith("/") or entry.startswith("http"):
-            return _url_to_lesson_id(entry)
-        return entry
-
-    protected_ids: set = set()
-    for entry in cache_index.values():
-        lid = _resolve_lesson_id(entry)
-        if lid:
-            protected_ids.add(lid)
-    # Pins live in a nested per-user index now (auth-gating).
     with _PIN_LOCK:
-        protected_ids.update(_all_pinned_lesson_ids())
+        protected_ids = _all_pinned_lesson_ids()
     protected_paths = {
         os.path.realpath(os.path.join(_LESSONS_DIR, f"{lid}.mp4"))
         for lid in protected_ids
@@ -470,6 +465,14 @@ def submit_render(scene_type: str, params: dict) -> str:
     return job_id
 
 
+def fail_interrupted_jobs() -> None:
+    """Call at startup: jobs still pending in the database died with the old process."""
+    for job_id in _jobs.keys():
+        job = _jobs.get(job_id)
+        if job and job.get("status") == "pending":
+            job.update(status="error", stage="error", error="The server restarted. Please try again.")
+
+
 def get_job(job_id: str) -> dict | None:
     return _jobs.get(job_id)
 
@@ -487,21 +490,20 @@ def shutdown(wait: bool = True, timeout: float = 5.0) -> None:
     accepts wait + (in modern Python) a timeout; if the underlying pool doesn't
     expose timeout, we fall back to a plain shutdown(wait=wait).
     """
-    q = globals().get("_default_queue")
-    if q is None:
-        return
-    try:
-        # InProcessQueue exposes .shutdown(wait); RedisQueue doesn't need one
-        # (Redis owns the job lifecycle).
-        if hasattr(q, "shutdown"):
-            try:
-                q.shutdown(wait=wait)
-            except TypeError:
-                # Older signature without kwargs
-                q.shutdown()
-    except Exception:
-        # Best-effort drain — never raise from a teardown helper
-        pass
+    # Planning first: it submits work to the default queue.
+    for q in (_planning_queue, _default_queue):
+        try:
+            # InProcessQueue exposes .shutdown(wait); RedisQueue doesn't need one
+            # (Redis owns the job lifecycle).
+            if hasattr(q, "shutdown"):
+                try:
+                    q.shutdown(wait=wait)
+                except TypeError:
+                    # Older signature without kwargs
+                    q.shutdown()
+        except Exception:
+            # Best-effort drain — never raise from a teardown helper
+            pass
 
 
 # Manim's tqdm progress bar emits lines like:
@@ -583,6 +585,7 @@ def _run_render(job_id: str, scene_type: str, params: dict):
     os.makedirs(job_media_dir, exist_ok=True)
 
     proc = None
+    slot_held = False
     try:
         with open(params_path, "w") as f:
             json.dump(params, f)
@@ -597,6 +600,8 @@ def _run_render(job_id: str, scene_type: str, params: dict):
         # markers as they animate — one entry per cell fill etc. Tell the
         # scene where to write it; we move it next to the MP4 below.
         chapters_tmp = os.path.join(_TEMP_DIR, f"{job_id}.chapters.json")
+        _render_slots.acquire()
+        slot_held = True
         proc = subprocess.Popen(
             [sys.executable, "-u", "-m", "manim", quality_flag,
              "--media_dir", job_media_dir,
@@ -672,6 +677,8 @@ def _run_render(job_id: str, scene_type: str, params: dict):
                          "progress": _jobs[job_id].get("progress", 0.0),
                          "stage": "error"}
     finally:
+        if slot_held:
+            _render_slots.release()
         if os.path.exists(params_path):
             os.remove(params_path)
 
@@ -684,8 +691,18 @@ def submit_lesson(steps: list) -> str:
     lesson_id = str(uuid.uuid4())
     _jobs[lesson_id] = {"status": "pending", "url": None, "error": None,
                         "progress": 0.0, "stage": "queued"}
-    _default_queue.enqueue(_run_lesson, lesson_id, steps)
+    _default_queue.enqueue(_run_lesson_or_fail, lesson_id, steps)
     return lesson_id
+
+
+def _run_lesson_or_fail(lesson_id: str, steps: list) -> None:
+    """Pollers wait on this job, so it must never die while still pending."""
+    try:
+        _run_lesson(lesson_id, steps)
+    except Exception as exc:
+        traceback.print_exc()
+        _jobs[lesson_id] = {"status": "error", "url": None, "error": f"lesson failed: {exc}",
+                            "progress": 0.0, "stage": "error"}
 
 
 def _aggregate_progress(lesson_id: str, step_job_ids: list, stop_event: threading.Event):
@@ -944,8 +961,8 @@ def submit_direct_lesson(question: str, style: str | None = None,
     job_id = str(uuid.uuid4())
     _jobs[job_id] = {"status": "pending", "url": None, "error": None,
                      "progress": 0.0, "stage": "planning_narrative"}
-    _default_queue.enqueue(_run_direct_lesson, job_id, question, style,
-                            target_minutes, difficulty_hint)
+    _planning_queue.enqueue(_run_direct_lesson, job_id, question, style,
+                             target_minutes, difficulty_hint)
     return job_id
 
 

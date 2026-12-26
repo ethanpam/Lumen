@@ -308,16 +308,8 @@ def test_quiz_attempt_concurrent_writes_dont_drop(authed_client, tmp_path, monke
     lost. Hammer with multiple threads and assert every attempt landed."""
     import threading as _th
 
-    # Mirror the production path: app reads __file__'s directory + /data/quiz_attempts.json
-    # Patch os.path.dirname to redirect when called with anything ending in app.py
-    import app as _app
-    real_dirname = os.path.dirname
-
-    def _patched_dirname(path):
-        if isinstance(path, str) and path.endswith("app.py"):
-            return str(tmp_path)
-        return real_dirname(path)
-    monkeypatch.setattr(_app.os.path, "dirname", _patched_dirname)
+    attempts_file = tmp_path / "quiz_attempts.json"
+    monkeypatch.setattr("app._QUIZ_ATTEMPTS_PATH", str(attempts_file))
 
     token = _make_token("alice")
     n_threads = 8
@@ -346,10 +338,6 @@ def test_quiz_attempt_concurrent_writes_dont_drop(authed_client, tmp_path, monke
 
     assert not errors, f"errors during hammer: {errors[:5]}"
 
-    attempts_file = tmp_path / "data" / "quiz_attempts.json"
-    # If the path-patching didn't catch the write site we'd skip this assertion
-    if not attempts_file.exists():
-        pytest.skip("quiz_attempts.json not produced under tmp — path patch missed")
     with open(attempts_file) as fh:
         attempts = json.load(fh)
     assert len(attempts) == n_threads * per_thread, (
@@ -360,24 +348,17 @@ def test_quiz_attempt_concurrent_writes_dont_drop(authed_client, tmp_path, monke
 def test_quiz_attempt_authed_persists(authed_client, tmp_path, monkeypatch):
     """With a valid token, the attempt is appended to quiz_attempts.json
     under the user_id from the JWT."""
-    monkeypatch.setattr(
-        os.path, "dirname",
-        lambda p, _orig=os.path.dirname: (
-            str(tmp_path) if p.endswith("app.py") else _orig(p)
-        ),
-        raising=False,
-    )
+    attempts_file = tmp_path / "quiz_attempts.json"
+    monkeypatch.setattr("app._QUIZ_ATTEMPTS_PATH", str(attempts_file))
     token = _make_token("alice")
     res = authed_client.post(
         "/api/quiz-attempt",
         json={"scene": "tangent_line", "correct": True, "question_index": 0},
         headers={"Authorization": f"Bearer {token}"},
     )
-    # Either 200 (persisted) or 500 (write path) — we only assert the
-    # status-codified contract, not the file location which is brittle.
-    assert res.status_code in (200, 500)
-    if res.status_code == 200:
-        assert res.get_json()["stored"] is True
+    assert res.status_code == 200
+    [attempt] = json.loads(attempts_file.read_text())
+    assert (attempt["user_id"], attempt["scene"]) == ("alice", "tangent_line")
 
 
 # ─────────────────────────────────────────────────────────────────────────────

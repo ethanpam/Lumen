@@ -27,7 +27,7 @@ $frontCmd = @(
 $front = Start-Process powershell -ArgumentList $frontCmd -PassThru
 
 Write-Host "  Backend  " -ForegroundColor Cyan -NoNewline
-Write-Host "http://localhost:5000   (PID $($back.Id))" -ForegroundColor Gray
+Write-Host "http://localhost:5001   (PID $($back.Id))" -ForegroundColor Gray
 Write-Host "  Frontend " -ForegroundColor Green -NoNewline
 Write-Host "http://localhost:5173   (PID $($front.Id))" -ForegroundColor Gray
 Write-Host ""

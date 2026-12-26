@@ -23,6 +23,10 @@ primary_region = "iad"
   # Default to the LRU-managed local volume; flip to "s3" to use a bucket.
   LUMEN_STORAGE_BACKEND = "local"
   LUMEN_ENV = "production"
+  # Fly's proxy + our nginx. The backend's own fly.dev address skips nginx, so
+  # make the backend private before launch or visitors can fake their IP there.
+  LUMEN_TRUSTED_PROXIES = "2"
+  LUMEN_MAX_RENDERS = "2"   # each render can use ~1 GB; the VM has 2 GB
 
 [http_service]
   internal_port = 5000
